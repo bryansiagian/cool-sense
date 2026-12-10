@@ -1,4 +1,6 @@
 "use client";
+import Insight from "./Insight";
+import { sample, history } from "./engine";
 import { useState, useEffect } from "react";
 import {
   Snowflake,
@@ -71,7 +73,7 @@ function entry(s: State, event: string) {
 }
 function init(i: number) {
   const s = presets[i];
-  return { s, log: [entry(s, "Simulasi awal")] };
+  return { s, samples: [sample(s)], log: [entry(s, "Simulasi awal")] };
 }
 function Switch({
   label,
@@ -357,6 +359,7 @@ export default function Page() {
       prev.map((r, i) => {
         if (i !== id) return r;
         let { s, log } = r;
+        let samples = r.samples ?? [sample(s)];
         for (let j = 0; j < n; j++) {
           const next = fn(s),
             a = decide(s),
@@ -380,9 +383,15 @@ export default function Page() {
               ),
               ...log,
             ].slice(0, 200);
+          samples = history(
+            samples,
+            next,
+            names.includes(event) ||
+              (event === "Waktu diubah" && s.minute !== next.minute),
+          );
           s = next;
         }
-        return { s, log };
+        return { s, log, samples };
       }),
     );
   }
@@ -559,7 +568,9 @@ export default function Page() {
                 {[Users, Droplets, Wind].map((I, i) => (
                   <section key={i}>
                     <I />
-                    <span>{["Penghuni", "Kelembapan", "Kadar CO₂"][i]}</span>
+                    <span>
+                      {["Penghuni kini", "Kelembapan", "Sensor CO₂"][i]}
+                    </span>
                     <strong>
                       {[s.people, s.rh, s.co2][i]}{" "}
                       <small>{["orang", "%", "ppm"][i]}</small>
@@ -567,6 +578,7 @@ export default function Page() {
                   </section>
                 ))}
               </div>
+              <Insight s={s} samples={all[id].samples ?? [sample(s)]} />
               <section>
                 <div className="row">
                   <h2>

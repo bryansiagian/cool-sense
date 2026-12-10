@@ -617,3 +617,71 @@ footer {
     font-size: 15px;
   }
 }
+.compare,
+.keys {
+  display: flex;
+  gap: 12px;
+  margin: 17px 0;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.compare div {
+  flex: 1;
+  padding: 14px;
+  background: #eef9f6;
+  color: #006456;
+  border-radius: 12px;
+}
+.compare div + div {
+  background: #f5f3ff;
+  color: #5642a1;
+}
+.compare strong {
+  display: block;
+  font-size: 21px;
+  margin-top: 6px;
+}
+.keys span:before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  border-top: 3px solid #007767;
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.keys span + span:before {
+  border-top: 3px dashed #6951bf;
+}
+.forecast svg[role="img"] {
+  width: 100%;
+  height: auto;
+  display: block;
+  fill: #475e69;
+  font-size: 16px;
+}
+.forecast summary {
+  cursor: pointer;
+  color: #006456;
+  font-weight: 700;
+  margin-top: 16px;
+}
+.why h3 {
+  margin-bottom: 0;
+  color: #007767;
+  font-size: 15px;
+}
+@media (max-width: 550px) {
+  .compare div {
+    font-size: 11px;
+    padding: 10px;
+  }
+  .compare strong {
+    font-size: 17px;
+  }
+  .keys {
+    font-size: 11px;
+  }
+  .forecast svg[role="img"] {
+    font-size: 20px;
+  }
+}
