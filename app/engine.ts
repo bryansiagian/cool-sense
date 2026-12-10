@@ -101,3 +101,31 @@ export function estimate(c: typeof costs) {
     roi: capital ? ((12 * net - capital) / capital) * 100 : null,
   };
 }
+
+export type Sample = Pick<State, "minute" | "people" | "co2">;
+export function sample({ minute, people, co2 }: State): Sample {
+  return { minute, people, co2 };
+}
+export function history(rows: Sample[], next: State, reset = false) {
+  const last = rows.at(-1);
+  const prior =
+    reset || !last
+      ? []
+      : next.minute === last.minute
+        ? rows.slice(0, -1)
+        : next.minute === last.minute + 1
+          ? rows
+          : [];
+  return [...prior, sample(next)].slice(-31);
+}
+export function forecast(s: State, offset: number) {
+  const m = (s.minute + offset) % 1440;
+  if (offset < 1) return s.people;
+  if (!s.scheduled) return s.people;
+  if (m >= s.start && m < s.end)
+    return s.minute >= s.start && s.minute < s.end && m >= s.minute
+      ? s.people
+      : 24;
+  if (m >= s.end && s.minute < s.end && m >= s.minute) return 0;
+  return s.people;
+}

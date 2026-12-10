@@ -28,3 +28,19 @@ test("cash flow", () => {
 });
 test("negative savings", () =>
   assert.equal(estimate({ ...costs, smart: 11 }).payback, null));
+import { forecast, history, sample } from "../app/engine.ts";
+test("forecast and cancelled class", () => {
+  assert.equal(forecast(defaults, 15), 24);
+  assert.equal(forecast({ ...defaults, scheduled: false }, 15), 0);
+  assert.equal(forecast({ ...defaults, minute: 570, people: 15 }, 15), 0);
+});
+test("sample tracking, edits and reset", () => {
+  let h = [sample(defaults)];
+  for (let i = 1; i <= 35; i++)
+    h = history(h, { ...defaults, minute: 470 + i });
+  assert.equal(h.length, 31);
+  h = history(h, { ...defaults, minute: 505, people: 9 });
+  assert.equal(h.at(-1).people, 9);
+  assert.equal(h.length, 31);
+  assert.equal(history(h, defaults, true).length, 1);
+});
