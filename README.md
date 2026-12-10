@@ -40,3 +40,15 @@ Alat yang digunakan untuk membuat MVP ini adalah ChatGPT / Codex. Permintaan pen
 > bisakah anda buatkan web dashboard dengan NextJS untuk simulatornya, berikan file ZIPnya, supaya bisa langsung saya masukkan ke repo local lalu push ke repo
 
 Konteks diskusi mencakup kontrol AC otomatis, sensor virtual, jadwal pendinginan, perbandingan konsumsi, ROI, dan riwayat. Catat perubahan lanjutan, prompt tambahan, dan hasil uji tim secara terpisah.
+
+## Revisi tampilan simulator
+
+Acuan kondisi awal adalah kode MVP pada CoolSense.zip. Tiga gambar dipakai sebagai target desain. Status berikut membandingkan fitur, tanpa memverifikasi klaim kuesioner.
+
+| Poin | Kesesuaian dengan before | Perubahan dan cara cek |
+|---|---|---|
+| 1. Sensor dan prediksi | Sebagian. CO₂ dan jumlah orang sudah terpisah, tetapi belum ada angka prediksi untuk dibandingkan. | Pilih Sebelum kelas. Bandingkan penghuni kini dan proyeksi +15 menit. Buka Data sensor untuk melihat CO₂ dalam ppm dan penjelasan GRU. |
+| 2. Grafik | Berbeda. Versi awal belum memiliki grafik aktual dan prediksi okupansi. | Tekan +10 mnt dua kali. Garis utuh berisi pengamatan simulasi, garis putus-putus berisi proyeksi berbasis jadwal. Riwayat maksimal 30 menit direset saat pindah skenario atau melompat lewat input jam. |
+| 3. Pendinginan awal | Sebagian. Sudah ada hitung mundur dan jam mulai, tetapi konteks keputusan tersebar. | Lihat Alasan kontrol AC. Ubah jeda awal, suhu, kelembapan, dan status jadwal. Waktu ditentukan jadwal dan jeda, suhu menentukan pendinginan atau siaga saat AC aktif. Kelembapan hanya informasi. |
+
+Bantuan revisi menggunakan ChatGPT / Codex dengan tiga gambar acuan dan permintaan pengguna “atau kalau misalnya memang saat ini kondisinya sesuai dengan kondisi "before" di gambar, maka tetap juga anda ubah dengan memberikan list/keterangan bahwa ini juga sesuai dengan kondisi gambar”.
