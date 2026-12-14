@@ -1,4 +1,4 @@
-export const rooms = ["GD 525", "GD 526", "GD 527", "GD 528"];
+export const rooms = ["GD 914", "GD 511"];
 export const defaults = {
   minute: 470,
   temp: 29,
