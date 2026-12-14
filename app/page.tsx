@@ -60,6 +60,13 @@ const names = [
   "Kelas selesai",
   "Kelas dibatalkan",
 ];
+const scenarioHints = [
+  "AC mulai mendinginkan sebelum kelas.",
+  "Lihat respons AC saat ruangan terisi.",
+  "Majukan waktu hingga AC mati.",
+  "Lihat kondisi ruang tanpa jadwal.",
+];
+
 function entry(s: State, event: string) {
   const d = decide(s);
   return {
@@ -439,6 +446,7 @@ export default function Page() {
                 <button
                   key={t}
                   className={tab === i ? "selected" : ""}
+                  aria-current={tab === i ? "page" : undefined}
                   onClick={() => {
                     setRun(false);
                     setTab(i);
@@ -501,264 +509,277 @@ export default function Page() {
         ) : tab === 2 ? (
           <Log room={rooms[id]} log={log} full />
         ) : (
-          <div className="cols">
-            <div className="stack">
-              <section className="hero">
-                <div className="dark scene">
-                  <Room active={d.cooling} people={s.people} />
-                  <div className="info">
-                    <span className="status">
-                      <i />
-                      {d.on
-                        ? d.cooling
-                          ? "AC mendinginkan"
-                          : "AC aktif • siaga"
-                        : "AC mati"}
-                    </span>
-                    <div className="degree">
-                      {fmt(s.temp)}
-                      <sup>°C</sup>
-                    </div>
-                    <small>
-                      Suhu ruang &nbsp; / &nbsp; Target {s.target}°C
-                    </small>
-                    <h2>{d.reason}</h2>
-                    <p>{d.detail}</p>
-                  </div>
-                </div>
-                <div className="toolbar">
-                  <strong>
-                    <Clock3 />
-                    {clock(s.minute)}
-                  </strong>
-                  <button className="primary" onClick={() => setRun(!run)}>
-                    {run ? <Pause /> : <Play />}
-                    {run ? "Jeda" : "Mulai"}
-                  </button>
-                  <select
-                    aria-label="Kecepatan"
-                    value={speed}
-                    onChange={(e) => setSpeed(+e.target.value)}
-                  >
-                    {[1, 10, 60, 300].map((n) => (
-                      <option value={n} key={n}>
-                        {n}×
-                      </option>
-                    ))}
-                  </select>
-                  <button onClick={() => update(tick, "", 10)}>
-                    <FastForward />
-                    +10 mnt
-                  </button>
+          <>
+            <section className="scenario-panel" aria-labelledby="scenario-title">
+              <h2 id="scenario-title">Pilih situasi ruang kelas</h2>
+              <p>Setelah memilih, tekan <b>Majukan 10 menit</b> untuk melihat respons AC.</p>
+              <div className="scenario-grid">
+                {names.map((name, i) => (
                   <button
-                    aria-label="Reset ruang dan hapus riwayat"
-                    title="Reset ruang dan hapus riwayat"
+                    key={name}
+                    className="scenario-choice"
                     onClick={() => {
-                      if (confirm("Reset ruang ini dan hapus riwayatnya?")) {
-                        setRun(false);
-                        setAll(all.map((v, i) => (i === id ? init(i) : v)));
-                      }
+                      setRun(false);
+                      update(() => presets[i], name);
                     }}
                   >
-                    <RotateCcw />
+                    <b>{name}</b>
+                    <span>{scenarioHints[i]}</span>
                   </button>
-                </div>
-              </section>
-              <div className="metrics">
-                {[Users, Droplets, Wind].map((I, i) => (
-                  <section key={i}>
-                    <I />
-                    <span>
-                      {["Penghuni kini", "Kelembapan", "Sensor CO₂"][i]}
-                    </span>
-                    <strong>
-                      {[s.people, s.rh, s.co2][i]}{" "}
-                      <small>{["orang", "%", "ppm"][i]}</small>
-                    </strong>
-                  </section>
                 ))}
               </div>
-              <Insight s={s} samples={all[id].samples ?? [sample(s)]} />
-              <section>
-                <div className="row">
-                  <h2>
-                    <CalendarDays />
-                    Jadwal kelas
-                  </h2>
-                  <span className="tag">
-                    {s.scheduled ? "Terjadwal" : "Dibatalkan"}
-                  </span>
-                </div>
-                <div className="times">
-                  {time("minute", "Jam simulasi")}
-                  {time("start", "Mulai kelas")}
-                  {time("end", "Selesai")}
-                </div>
-                <p>
-                  {!s.scheduled
-                    ? "Kelas dibatalkan. Tidak ada pendinginan awal."
-                    : s.minute >= s.end
-                      ? "Kelas hari ini selesai."
-                      : s.minute >= s.start
-                        ? "Kelas sedang berlangsung sesuai jadwal."
-                        : "Pendinginan awal dijadwalkan pukul " +
-                          clock(Math.max(0, s.start - s.lead)) +
-                          "."}
-                </p>
-                <Switch
-                  label="Aktifkan jadwal harian"
-                  on={s.scheduled}
-                  change={() =>
-                    patch({ scheduled: !s.scheduled }, "Jadwal diubah")
-                  }
-                />
-                <Range
-                  label="Pendinginan sebelum kelas"
-                  unit=" menit"
-                  value={s.lead}
-                  max={30}
-                  change={(lead) => patch({ lead })}
-                />
-                <p>
-                  Jadwal menyimulasikan kedatangan 24 orang saat jam mulai dan
-                  ruangan kosong saat selesai. Mengubah jam langsung hanya
-                  memindahkan waktu.
-                </p>
-              </section>
-              <Log room={rooms[id]} log={log} />
-            </div>
-            <div className="stack">
-              <section>
-                <h2>
-                  <SlidersHorizontal />
-                  Kontrol simulasi
-                </h2>
-                <label className="field">
-                  Skenario cepat
-                  <select
-                    value=""
-                    onChange={(e) => {
-                      setRun(false);
-                      const i = +e.target.value;
-                      update(() => presets[i], names[i]);
-                    }}
-                  >
-                    <option value="" disabled>
-                      Pilih skenario
-                    </option>
-                    {names.map((n, i) => (
-                      <option key={n} value={i}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="seg">
-                  {["Otomatis", "Manual"].map((n, i) => (
-                    <button
-                      key={n}
-                      className={s.auto === (i === 0) ? "active" : ""}
-                      onClick={() => patch({ auto: i === 0, manual: d.on }, n)}
-                    >
-                      {n}
+            </section>
+            <div className="cols simulator-cols">
+              <div className="stack">
+                <section className="hero">
+                  <div className="dark scene">
+                    <Room active={d.cooling} people={s.people} />
+                    <div className="info">
+                      <span className="status" data-ac={d.cooling ? "cooling" : d.on ? "standby" : "off"} role="status">
+                        <i />
+                        {d.on
+                          ? d.cooling
+                            ? "AC mendinginkan"
+                            : "AC aktif • siaga"
+                          : "AC mati"}
+                      </span>
+                      <div className="degree">
+                        {fmt(s.temp)}
+                        <sup>°C</sup>
+                      </div>
+                      <small>
+                        Suhu ruang &nbsp; / &nbsp; Target {s.target}°C
+                      </small>
+                      <h2>{d.reason}</h2>
+                      <p>{d.detail}</p>
+                    </div>
+                  </div>
+                  <div className="toolbar">
+                    <strong>
+                      <Clock3 />
+                      <span>
+                        <small>Jam simulasi</small>
+                        {clock(s.minute)}
+                      </span>
+                    </strong>
+                    <button className="primary" onClick={() => update(tick, "", 10)}>
+                      <FastForward />
+                      Majukan 10 menit
                     </button>
+                    <button onClick={() => setRun(!run)}>
+                      {run ? <Pause /> : <Play />}
+                      {run ? "Jeda" : "Jalankan"}
+                    </button>
+                    <label className="speed-control">
+                      Kecepatan
+                      <select
+                        aria-label="Kecepatan"
+                        value={speed}
+                        onChange={(e) => setSpeed(+e.target.value)}
+                      >
+                        {[1, 10, 60, 300].map((n) => (
+                          <option value={n} key={n}>
+                            {n}×
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      aria-label="Reset ruang dan hapus riwayat"
+                      title="Reset ruang dan hapus riwayat"
+                      onClick={() => {
+                        if (confirm("Reset ruang ini dan hapus riwayatnya?")) {
+                          setRun(false);
+                          setAll(all.map((v, i) => (i === id ? init(i) : v)));
+                        }
+                      }}
+                    >
+                      <RotateCcw /> Reset
+                    </button>
+                  </div>
+                </section>
+                <div className="metrics">
+                  {[Users, Droplets, Wind].map((I, i) => (
+                    <section key={i}>
+                      <I />
+                      <span>
+                        {["Penghuni kini", "Kelembapan", "Sensor CO₂"][i]}
+                      </span>
+                      <strong>
+                        {[s.people, s.rh, s.co2][i]}{" "}
+                        <small>{["orang", "%", "ppm"][i]}</small>
+                      </strong>
+                    </section>
                   ))}
                 </div>
-                {!s.auto && (
+                <Insight s={s} samples={all[id].samples ?? [sample(s)]} />
+                <section>
+                  <div className="row">
+                    <h2>
+                      <CalendarDays />
+                      Jadwal kelas
+                    </h2>
+                    <span className="tag">
+                      {s.scheduled ? "Terjadwal" : "Dibatalkan"}
+                    </span>
+                  </div>
+                  <div className="times">
+                    {time("minute", "Jam simulasi")}
+                    {time("start", "Mulai kelas")}
+                    {time("end", "Selesai")}
+                  </div>
+                  <p>
+                    {!s.scheduled
+                      ? "Kelas dibatalkan. Tidak ada pendinginan awal."
+                      : s.minute >= s.end
+                        ? "Kelas hari ini selesai."
+                        : s.minute >= s.start
+                          ? "Kelas sedang berlangsung sesuai jadwal."
+                          : "Pendinginan awal dijadwalkan pukul " +
+                            clock(Math.max(0, s.start - s.lead)) +
+                            "."}
+                  </p>
                   <Switch
-                    label="Daya AC"
-                    on={s.manual}
-                    change={() => patch({ manual: !s.manual }, "Daya manual")}
+                    label="Aktifkan jadwal harian"
+                    on={s.scheduled}
+                    change={() =>
+                      patch({ scheduled: !s.scheduled }, "Jadwal diubah")
+                    }
                   />
-                )}
-                <Range
-                  label="Target suhu AC"
-                  min={16}
-                  max={30}
-                  value={s.target}
-                  unit="°C"
-                  change={(target) => patch({ target })}
-                />
-                <hr />
-                <h2>
-                  <Thermometer />
-                  Sensor virtual
-                </h2>
-                <Range
-                  label="Suhu ruangan"
-                  min={15}
-                  max={40}
-                  value={s.temp}
-                  unit="°C"
-                  change={(temp) => patch({ temp })}
-                />
-                <Range
-                  label="Jumlah penghuni"
-                  max={60}
-                  value={s.people}
-                  unit=" orang"
-                  change={(people) =>
-                    patch({ people, pir: people > 0, empty: 0 })
-                  }
-                />
-                <Switch
-                  label="Gerakan terdeteksi (PIR)"
-                  on={s.pir}
-                  change={() => patch({ pir: !s.pir, empty: 0 })}
-                />
-                <Range
-                  label="Kelembapan"
-                  max={100}
-                  value={s.rh}
-                  unit="%"
-                  change={(rh) => patch({ rh })}
-                />
-                <Range
-                  label="Kadar CO₂"
-                  min={420}
-                  max={2500}
-                  value={s.co2}
-                  unit=" ppm"
-                  change={(co2) => patch({ co2 })}
-                />
-                <hr />
-                <h2>
-                  <Power />
-                  Otomatisasi
-                </h2>
-                <Range
-                  label="Jeda mati saat kosong"
-                  min={0}
-                  max={30}
-                  unit=" menit"
-                  value={s.delay}
-                  change={(delay) => patch({ delay })}
-                />
-                <p>
-                  Tanpa aktivitas selama {s.empty} menit. AC otomatis aktif saat
-                  ada penghuni, sinyal PIR, masa tunggu, atau jadwal pendinginan
-                  awal.
-                </p>
-              </section>
-              <section className="note">
-                <h2>Data simulasi</h2>
-                <p>
-                  Jadwal dan aturan sederhana menggantikan prediksi GRU. CO₂ dan
-                  kelembapan hanya ditampilkan. Tidak ada sensor atau AC fisik
-                  yang terhubung.
-                </p>
-                <button
-                  onClick={() => {
-                    setRun(false);
-                    setTab(1);
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  Hitung potensi hemat <ChevronRight />
-                </button>
-              </section>
+                  <Range
+                    label="Pendinginan sebelum kelas"
+                    unit=" menit"
+                    value={s.lead}
+                    max={30}
+                    change={(lead) => patch({ lead })}
+                  />
+                  <p>
+                    Jadwal menyimulasikan kedatangan 24 orang saat jam mulai dan
+                    ruangan kosong saat selesai. Mengubah jam langsung hanya
+                    memindahkan waktu.
+                  </p>
+                </section>
+                <Log room={rooms[id]} log={log} />
+              </div>
+              <div className="stack">
+                <section>
+                  <h2>
+                    <SlidersHorizontal />
+                    Kontrol simulasi
+                  </h2>
+                  <p>Pilih siapa yang mengatur AC virtual.</p>
+                  <div className="seg">
+                    {["Otomatis", "Manual"].map((n, i) => (
+                      <button
+                        key={n}
+                        className={s.auto === (i === 0) ? "active" : ""}
+                        aria-pressed={s.auto === (i === 0)}
+                        onClick={() => patch({ auto: i === 0, manual: d.on }, n)}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                  {!s.auto && (
+                    <Switch
+                      label="Daya AC"
+                      on={s.manual}
+                      change={() => patch({ manual: !s.manual }, "Daya manual")}
+                    />
+                  )}
+                  <Range
+                    label="Target suhu AC"
+                    min={16}
+                    max={30}
+                    value={s.target}
+                    unit="°C"
+                    change={(target) => patch({ target })}
+                  />
+                </section>
+                <details className="advanced-controls">
+                  <summary>Pengaturan lanjutan</summary>
+                  <p>Ubah sensor virtual dan jeda mati saat ruangan kosong.</p>
+                  <hr />
+                  <h2>
+                    <Thermometer />
+                    Sensor virtual
+                  </h2>
+                  <Range
+                    label="Suhu ruangan"
+                    min={15}
+                    max={40}
+                    value={s.temp}
+                    unit="°C"
+                    change={(temp) => patch({ temp })}
+                  />
+                  <Range
+                    label="Jumlah penghuni"
+                    max={60}
+                    value={s.people}
+                    unit=" orang"
+                    change={(people) =>
+                      patch({ people, pir: people > 0, empty: 0 })
+                    }
+                  />
+                  <Switch
+                    label="Gerakan terdeteksi (PIR)"
+                    on={s.pir}
+                    change={() => patch({ pir: !s.pir, empty: 0 })}
+                  />
+                  <Range
+                    label="Kelembapan"
+                    max={100}
+                    value={s.rh}
+                    unit="%"
+                    change={(rh) => patch({ rh })}
+                  />
+                  <Range
+                    label="Kadar CO₂"
+                    min={420}
+                    max={2500}
+                    value={s.co2}
+                    unit=" ppm"
+                    change={(co2) => patch({ co2 })}
+                  />
+                  <hr />
+                  <h2>
+                    <Power />
+                    Otomatisasi
+                  </h2>
+                  <Range
+                    label="Jeda mati saat kosong"
+                    min={0}
+                    max={30}
+                    unit=" menit"
+                    value={s.delay}
+                    change={(delay) => patch({ delay })}
+                  />
+                  <p>
+                    Tanpa aktivitas selama {s.empty} menit. AC otomatis aktif saat
+                    ada penghuni, sinyal PIR, masa tunggu, atau jadwal pendinginan
+                    awal.
+                  </p>
+                </details>
+                <section className="note">
+                  <h2>Data simulasi</h2>
+                  <p>
+                    Jadwal dan aturan sederhana menggantikan prediksi GRU. CO₂ dan
+                    kelembapan hanya ditampilkan. Tidak ada sensor atau AC fisik
+                    yang terhubung.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setRun(false);
+                      setTab(1);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    Hitung potensi hemat <ChevronRight />
+                  </button>
+                </section>
+              </div>
             </div>
-          </div>
+          </>
         )}
         <footer>
           CoolSense &nbsp; / &nbsp; Simulator AC ruang kelas &nbsp; · &nbsp;
