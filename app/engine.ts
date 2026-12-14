@@ -3,7 +3,6 @@ export const defaults = {
   minute: 470,
   temp: 29,
   rh: 62,
-  co2: 480,
   people: 0,
   pir: false,
   delay: 15,
@@ -66,10 +65,6 @@ export function tick(s: State): State {
           ? s.temp + 0.1
           : s.temp
     ).toFixed(1),
-    co2: Math.max(
-      420,
-      Math.min(2500, s.co2 + (people ? Math.ceil(people / 4) : -4)),
-    ),
   };
 }
 export const costs = {
@@ -79,7 +74,7 @@ export const costs = {
   rate: 1500,
   base: 10,
   smart: 7,
-  price: 1000000,
+  price: 487000,
   install: 150000,
   fee: 25000,
   service: 100000,
@@ -102,9 +97,9 @@ export function estimate(c: typeof costs) {
   };
 }
 
-export type Sample = Pick<State, "minute" | "people" | "co2">;
-export function sample({ minute, people, co2 }: State): Sample {
-  return { minute, people, co2 };
+export type Sample = Pick<State, "minute" | "people">;
+export function sample({ minute, people }: State): Sample {
+  return { minute, people };
 }
 export function history(rows: Sample[], next: State, reset = false) {
   const last = rows.at(-1);

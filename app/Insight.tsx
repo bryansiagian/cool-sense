@@ -57,7 +57,7 @@ export default function Insight({
             <strong>{s.people} orang</strong>
           </div>
           <div>
-            Prediksi jadwal · {times(15)}
+            Perkiraan penghuni · {times(15)}
             <strong>{future[15]} orang</strong>
           </div>
         </div>
@@ -126,7 +126,7 @@ export default function Insight({
         <details>
           <summary>Data sensor dan cara membaca prediksi</summary>
           <p>
-            CO₂ {s.co2} ppm adalah pembacaan sensor virtual saat ini. Grafik
+            Grafik
             menunjukkan jumlah orang. Rancangan GRU akan mengolah riwayat sensor
             dan jadwal untuk memperkirakan okupansi. Demo ini belum menjalankan
             GRU.
@@ -137,7 +137,6 @@ export default function Insight({
                 <tr>
                   <th>Jam</th>
                   <th>Orang</th>
-                  <th>CO₂ (ppm)</th>
                   <th>Sumber</th>
                 </tr>
               </thead>
@@ -146,7 +145,6 @@ export default function Insight({
                   <tr key={r.minute}>
                     <td>{clock(r.minute)}</td>
                     <td>{r.people}</td>
-                    <td>{r.co2}</td>
                     <td>Simulasi</td>
                   </tr>
                 ))}
@@ -154,7 +152,6 @@ export default function Insight({
                   <tr key={i + "f"}>
                     <td>{times(i)}</td>
                     <td>{future[i]}</td>
-                    <td>—</td>
                     <td>Prediksi</td>
                   </tr>
                 ))}

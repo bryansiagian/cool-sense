@@ -24,7 +24,7 @@ test("cash flow", () => {
   const x = estimate(costs);
   assert.equal(Math.round(x.gross), 89100);
   assert.equal(Math.round(x.net), 55767);
-  assert.equal(x.payback.toFixed(1), "20.6");
+  assert.equal(x.payback.toFixed(1), "11.4");
 });
 test("negative savings", () =>
   assert.equal(estimate({ ...costs, smart: 11 }).payback, null));

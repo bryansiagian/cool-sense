@@ -12,7 +12,6 @@ import {
   RotateCcw,
   FastForward,
   Thermometer,
-  Wind,
   Droplets,
   Users,
   CalendarDays,
@@ -47,11 +46,10 @@ const presets = [
     minute: 495,
     people: 24,
     pir: true,
-    co2: 805,
     temp: 26,
     empty: 0,
   },
-  { ...defaults, minute: 580, temp: 24, empty: 0, co2: 910 },
+  { ...defaults, minute: 580, temp: 24, empty: 0 },
   { ...defaults, scheduled: false },
 ];
 const names = [
@@ -346,8 +344,12 @@ export default function Page() {
       if (saved) {
         const v = JSON.parse(saved);
         if (v.all?.length === 4 && v.c) {
-          setAll(v.all);
-          setC(v.c);
+          setAll(v.all.map((room: ReturnType<typeof init>) => ({
+            ...room,
+            s: Object.fromEntries(Object.keys(defaults).map(key => [key, room.s[key as keyof State]])) as State,
+            samples: room.samples?.map(({ minute, people }) => ({ minute, people })) ?? [sample(room.s)],
+          })));
+          setC(v.c.price === 1_000_000 && !v.pricingVersion ? { ...v.c, price: costs.price } : v.c);
         }
       }
     } catch {}
@@ -356,7 +358,7 @@ export default function Page() {
   useEffect(() => {
     if (ready)
       try {
-        localStorage.setItem("cool-v1", JSON.stringify({ all, c }));
+        localStorage.setItem("cool-v1", JSON.stringify({ all, c, pricingVersion: 2 }));
       } catch {}
   }, [all, c, ready]);
   const { s, log } = all[id],
@@ -599,15 +601,15 @@ export default function Page() {
                   </div>
                 </section>
                 <div className="metrics">
-                  {[Users, Droplets, Wind].map((I, i) => (
+                  {[Users, Droplets].map((I, i) => (
                     <section key={i}>
                       <I />
                       <span>
-                        {["Penghuni kini", "Kelembapan", "Sensor CO₂"][i]}
+                        {["Penghuni kini", "Kelembapan"][i]}
                       </span>
                       <strong>
-                        {[s.people, s.rh, s.co2][i]}{" "}
-                        <small>{["orang", "%", "ppm"][i]}</small>
+                        {[s.people, s.rh][i]}{" "}
+                        <small>{["orang", "%"][i]}</small>
                       </strong>
                     </section>
                   ))}
@@ -733,14 +735,6 @@ export default function Page() {
                     unit="%"
                     change={(rh) => patch({ rh })}
                   />
-                  <Range
-                    label="Kadar CO₂"
-                    min={420}
-                    max={2500}
-                    value={s.co2}
-                    unit=" ppm"
-                    change={(co2) => patch({ co2 })}
-                  />
                   <hr />
                   <h2>
                     <Power />
@@ -763,8 +757,7 @@ export default function Page() {
                 <section className="note">
                   <h2>Data simulasi</h2>
                   <p>
-                    Jadwal dan aturan sederhana menggantikan prediksi GRU. CO₂ dan
-                    kelembapan hanya ditampilkan. Tidak ada sensor atau AC fisik
+                    Jadwal dan aturan sederhana menggantikan prediksi GRU. Kelembapan hanya ditampilkan. Tidak ada sensor atau AC fisik
                     yang terhubung.
                   </p>
                   <button

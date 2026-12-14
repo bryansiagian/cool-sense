@@ -28,8 +28,8 @@ Tidak perlu .env, database, H200, atau perangkat IoT. Font dibundel lokal. Konek
 
 - Empat ruang virtual independen. Hanya ruang aktif yang berjalan. Berpindah tab atau ruang menjeda waktu. Kecepatan 60× berarti satu menit virtual per detik. Tombol +10 mnt menjalankan sepuluh langkah. Mengedit jam langsung tidak memutar ulang kejadian yang dilewati.
 - Jadwal harian satu kelas tanpa lintas tengah malam. Kedatangan dan kepulangan disimulasikan saat waktu melewati awal dan akhir jadwal. Mengubah penghuni memperbarui PIR yang selanjutnya bisa diubah sendiri. Otomatisasi memakai penghuni, PIR, jeda kosong dan jadwal. Target menentukan pendinginan atau siaga.
-- Model suhu ilustratif (-0,3°C/menit selama pendinginan, +0,1°C menuju 30°C saat tidak mendinginkan dan suhu di bawah 30°C). CO₂ sintetis dan kelembapan hanya untuk tampilan. Tidak ada inferensi GRU, pembacaan sensor atau kendali fisik.
-- Kalkulator mandiri memakai asumsi input, satu perangkat per AC, daya rata-rata yang sama dan biaya perawatan dibagi 12. Hasil adalah estimasi pembeli, bukan keuntungan penjual atau penghematan terukur. Semua harga dapat diubah.
+- Model suhu ilustratif (-0,3°C/menit selama pendinginan, +0,1°C menuju 30°C saat tidak mendinginkan dan suhu di bawah 30°C). Kelembapan hanya untuk tampilan. Tidak ada inferensi GRU, pembacaan sensor atau kendali fisik.
+- Kalkulator mandiri memakai asumsi input, satu perangkat per AC, daya rata-rata yang sama dan biaya perawatan dibagi 12. Hasil adalah estimasi pembeli, bukan keuntungan penjual atau penghematan terukur. Harga awal perangkat Rp487.000. Semua harga dapat diubah.
 - LocalStorage cool-v1 menyimpan setelan, kalkulator dan 200 aktivitas terakhir setiap ruangan di browser. Tidak ada akun atau pengiriman data ke server aplikasi.
 - Kode keputusan dan rumus di app/engine.ts. Antarmuka di app/page.tsx, ilustrasi SVG di app/Room.tsx. Tes di tests/engine.mjs.
 
@@ -47,7 +47,7 @@ Acuan kondisi awal adalah kode MVP pada CoolSense.zip. Tiga gambar dipakai sebag
 
 | Poin | Kesesuaian dengan before | Perubahan dan cara cek |
 |---|---|---|
-| 1. Sensor dan prediksi | Sebagian. CO₂ dan jumlah orang sudah terpisah, tetapi belum ada angka prediksi untuk dibandingkan. | Pilih Sebelum kelas. Bandingkan penghuni kini dan proyeksi +15 menit. Buka Data sensor untuk melihat CO₂ dalam ppm dan penjelasan GRU. |
+| 1. Data penghuni | Jumlah saat ini dan perkiraan jadwal tersedia. | Bandingkan penghuni kini dan proyeksi 15 menit. |
 | 2. Grafik | Berbeda. Versi awal belum memiliki grafik aktual dan prediksi okupansi. | Tekan +10 mnt dua kali. Garis utuh berisi pengamatan simulasi, garis putus-putus berisi proyeksi berbasis jadwal. Riwayat maksimal 30 menit direset saat pindah skenario atau melompat lewat input jam. |
 | 3. Pendinginan awal | Sebagian. Sudah ada hitung mundur dan jam mulai, tetapi konteks keputusan tersebar. | Lihat Alasan kontrol AC. Ubah jeda awal, suhu, kelembapan, dan status jadwal. Waktu ditentukan jadwal dan jeda, suhu menentukan pendinginan atau siaga saat AC aktif. Kelembapan hanya informasi. |
 
