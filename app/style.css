@@ -685,3 +685,73 @@ footer {
     font-size: 20px;
   }
 }
+
+.scenario-panel {
+  margin-bottom: 20px;
+}
+
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.scenario-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 5px;
+  min-height: 68px;
+  text-align: left;
+}
+
+.scenario-choice span,
+.speed-control,
+.toolbar strong small {
+  color: #526874;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.toolbar strong small {
+  display: block;
+}
+
+.speed-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.advanced-controls {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: white;
+}
+
+.advanced-controls summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+@media (max-width: 840px) {
+  .scenario-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .simulator-cols .advanced-controls {
+    order: -1;
+  }
+}
+
+.status[data-ac="standby"] i {
+  background: #ffe08a;
+}
+
+.status[data-ac="off"] i {
+  background: #b5c5ce;
+}
