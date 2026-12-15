@@ -7,8 +7,11 @@ export const defaults = {
   pir: false,
   delay: 15,
   empty: 20,
-  start: 480,
-  end: 580,
+  sessions: [
+    { start: 480, end: 580 },
+    { start: 630, end: 730 },
+    { start: 810, end: 910 },
+  ],
   lead: 10,
   scheduled: true,
   auto: true,
@@ -19,7 +22,8 @@ export type State = typeof defaults;
 export const clock = (m: number) =>
   [Math.floor(m / 60), m % 60].map((n) => String(n).padStart(2, "0")).join(":");
 export function decide(s: State) {
-  const gap = s.start - s.minute;
+  const next = s.sessions.find(session => session.start > s.minute);
+  const gap = next ? next.start - s.minute : Infinity;
   const pre = s.scheduled && gap > 0 && gap <= s.lead;
   const occupied = s.people > 0 || s.pir;
   const hold = !occupied && s.empty < s.delay;
@@ -48,8 +52,8 @@ export function decide(s: State) {
 export function tick(s: State): State {
   const { cooling } = decide(s);
   const minute = (s.minute + 1) % 1440;
-  const arrived = s.scheduled && minute === s.start;
-  const left = s.scheduled && minute === s.end;
+  const arrived = s.scheduled && s.sessions.some(session => minute === session.start);
+  const left = s.scheduled && s.sessions.some(session => minute === session.end);
   const people = arrived ? 24 : left ? 0 : s.people;
   const pir = arrived || (!left && s.pir);
   return {
@@ -114,13 +118,28 @@ export function history(rows: Sample[], next: State, reset = false) {
   return [...prior, sample(next)].slice(-31);
 }
 export function forecast(s: State, offset: number) {
-  const m = (s.minute + offset) % 1440;
-  if (offset < 1) return s.people;
-  if (!s.scheduled) return s.people;
-  if (m >= s.start && m < s.end)
-    return s.minute >= s.start && s.minute < s.end && m >= s.minute
-      ? s.people
-      : 24;
-  if (m >= s.end && s.minute < s.end && m >= s.minute) return 0;
-  return s.people;
+  if (!s.scheduled || offset < 1) return s.people;
+  const until = s.minute + offset;
+  let people = s.people;
+  for (let day = 0; day <= Math.floor(until / 1440); day++) {
+    for (const session of s.sessions) {
+      const start = day * 1440 + session.start;
+      const end = day * 1440 + session.end;
+      if (s.minute < start && start <= until) people = 24;
+      if (s.minute < end && end <= until) people = 0;
+    }
+  }
+  return people;
+}
+
+export function restoreState(saved: Partial<State> & { start?: number; end?: number }): State {
+  let sessions = saved.sessions;
+  if (!sessions && saved.start !== undefined && saved.end !== undefined) {
+    const first = { start: saved.start, end: saved.end };
+    const otherSessions = defaults.sessions.slice(1);
+    if (otherSessions.every(slot => slot.end <= first.start || slot.start >= first.end)) {
+      sessions = [first, ...otherSessions].sort((a, b) => a.start - b.start);
+    }
+  }
+  return { ...defaults, ...saved, sessions: sessions ?? defaults.sessions };
 }

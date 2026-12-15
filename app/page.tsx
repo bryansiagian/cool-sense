@@ -25,6 +25,7 @@ import {
 import {
   rooms,
   defaults,
+  restoreState,
   clock,
   decide,
   tick,
@@ -343,10 +344,10 @@ export default function Page() {
       const saved = localStorage.getItem("cool-v1");
       if (saved) {
         const v = JSON.parse(saved);
-        if (v.all?.length === 4 && v.c) {
-          setAll(v.all.map((room: ReturnType<typeof init>) => ({
+        if (Array.isArray(v.all) && v.all.length >= rooms.length && v.c) {
+          setAll(v.all.slice(0, rooms.length).map((room: ReturnType<typeof init>) => ({
             ...room,
-            s: Object.fromEntries(Object.keys(defaults).map(key => [key, room.s[key as keyof State]])) as State,
+            s: restoreState(room.s),
             samples: room.samples?.map(({ minute, people }) => ({ minute, people })) ?? [sample(room.s)],
           })));
           setC(v.c.price === 1_000_000 && !v.pricingVersion ? { ...v.c, price: costs.price } : v.c);
@@ -411,26 +412,25 @@ export default function Page() {
   }, [run, speed, id]);
   const patch = (part: Partial<State>, event = "Parameter diubah") =>
     update((v) => ({ ...v, ...part }), event);
-  const time = (key: "minute" | "start" | "end", name: string) => (
+  const time = (name: string, value: number, change: (v: number) => void, min = 0, max = 1439) => (
     <label>
       {name}
-      <input
-        type="time"
-        value={clock(s[key])}
+      <input type="time" value={clock(value)} min={clock(min)} max={clock(max)}
         onChange={(e) => {
           if (!e.target.value) return;
           const [h, m] = e.target.value.split(":").map(Number);
-          const v = h * 60 + m;
-          if (
-            (key === "start" && v >= s.end) ||
-            (key === "end" && v <= s.start)
-          )
-            return;
-          patch({ [key]: v }, "Waktu diubah");
+          const minute = h * 60 + m;
+          if (minute >= min && minute <= max) change(minute);
         }}
       />
     </label>
   );
+  function editSession(index: number, key: "start" | "end", minute: number) {
+    update(v => ({
+      ...v,
+      sessions: v.sessions.map((slot, i) => i === index ? { ...slot, [key]: minute } : slot),
+    }), "Jadwal sesi " + (index + 1) + " diubah");
+  }
   return (
     <>
       <header>
@@ -626,21 +626,19 @@ export default function Page() {
                     </span>
                   </div>
                   <div className="times">
-                    {time("minute", "Jam simulasi")}
-                    {time("start", "Mulai kelas")}
-                    {time("end", "Selesai")}
+                    {time("Jam simulasi", s.minute, minute => patch({ minute }, "Waktu diubah"))}
                   </div>
-                  <p>
-                    {!s.scheduled
-                      ? "Kelas dibatalkan. Tidak ada pendinginan awal."
-                      : s.minute >= s.end
-                        ? "Kelas hari ini selesai."
-                        : s.minute >= s.start
-                          ? "Kelas sedang berlangsung sesuai jadwal."
-                          : "Pendinginan awal dijadwalkan pukul " +
-                            clock(Math.max(0, s.start - s.lead)) +
-                            "."}
-                  </p>
+                  {s.sessions.map((slot, i) => (
+                    <fieldset className="session" key={i}>
+                      <legend>Sesi {i + 1} · {!s.scheduled ? "Nonaktif" : s.minute < slot.start ? "Akan datang" : s.minute < slot.end ? "Berlangsung" : "Selesai"}</legend>
+                      <div className="times">
+                        {time("Mulai", slot.start, v => editSession(i, "start", v),
+                          s.sessions[i - 1]?.end ?? 0, slot.end - 1)}
+                        {time("Selesai", slot.end, v => editSession(i, "end", v),
+                          slot.start + 1, s.sessions[i + 1]?.start ?? 1439)}
+                      </div>
+                    </fieldset>
+                  ))}
                   <Switch
                     label="Aktifkan jadwal harian"
                     on={s.scheduled}

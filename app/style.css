@@ -756,3 +756,14 @@ footer {
 .status[data-ac="off"] i {
   background: #b5c5ce;
 }
+
+.session {
+  margin: 16px 0;
+  padding: 8px 12px 14px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.session legend { font-weight: 650; font-size: 13px; }
+.session .times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.session .times label { margin-top: 0; }

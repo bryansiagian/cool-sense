@@ -44,3 +44,19 @@ test("sample tracking, edits and reset", () => {
   assert.equal(h.length, 31);
   assert.equal(history(h, defaults, true).length, 1);
 });
+
+test("each daily session drives pre-cooling, arrivals, forecasts and departure", () => {
+  let state = defaults;
+  for (const slot of state.sessions) {
+    while (state.minute < slot.start - state.lead) state = tick(state);
+    assert.equal(decide(state).reason, "Pendinginan awal");
+    assert.equal(forecast(state, state.lead), 24);
+    while (state.minute < slot.start) state = tick(state);
+    assert.equal(state.people, 24);
+    assert.equal(forecast(state, slot.end - state.minute), 0);
+    while (state.minute < slot.end + state.delay) state = tick(state);
+    assert.equal(state.people, 0);
+    assert.equal(decide(state).on, false);
+  }
+  assert.equal(forecast(state, 1440 - state.minute + 480), 24);
+});

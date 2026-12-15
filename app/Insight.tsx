@@ -8,8 +8,10 @@ export default function Insight({
   s: State;
   samples: Sample[];
 }) {
-  const d = decide(s),
-    gap = s.start - s.minute;
+  const d = decide(s);
+  const active = s.sessions.find(slot => slot.start <= s.minute && s.minute < slot.end);
+  const next = s.sessions.find(slot => slot.start > s.minute);
+  const gap = next ? next.start - s.minute : 0;
   const times = (offset: number) => clock((1440 + s.minute + offset) % 1440);
   const future = Array.from({ length: 31 }, (_, i) => forecast(s, i));
   const x = (t: number) => 40 + (30 + t) * 9;
@@ -23,27 +25,18 @@ export default function Insight({
     .join(" ");
   const schedule = !s.scheduled
     ? "Jadwal dibatalkan."
-    : gap > 0
-      ? "Kelas mulai pukul " + clock(s.start) + ", dalam " + gap + " menit."
-      : s.minute < s.end
-        ? "Kelas sedang berlangsung hingga " + clock(s.end) + "."
-        : "Jadwal hari ini selesai.";
-  const start = Math.max(0, s.start - s.lead);
+    : active
+      ? "Kelas berlangsung hingga " + clock(active.end) + "."
+      : next
+        ? "Kelas berikutnya mulai pukul " + clock(next.start) + "."
+        : "Semua sesi hari ini selesai.";
   const rationale = !s.auto
-    ? "Mode manual mengabaikan jadwal."
-    : !s.scheduled || gap <= 0
-      ? "Tidak ada pendinginan awal yang menunggu untuk hari ini."
-      : s.lead === 0
-        ? "Jeda awal 0 menit. AC menunggu aktivitas."
-        : "Perkiraan saat kelas mulai " +
-          forecast(s, gap) +
-          " orang. Jendela pendinginan dimulai pukul " +
-          clock(start) +
-          " sesuai pengaturan " +
-          s.lead +
-          " menit sebelum kelas" +
-          (s.start < s.lead ? " (dibatasi pukul 00.00)" : "") +
-          ".";
+    ? "AC mengikuti kontrol manual."
+    : s.scheduled && next && s.lead > 0
+      ? "Pendinginan awal untuk kelas pukul " + clock(next.start) +
+        " dimulai pukul " + clock(Math.max(0, next.start - s.lead)) +
+        ". Perkiraan penghuni saat mulai: " + forecast(s, gap) + " orang."
+      : "";
   return (
     <>
       <section className="forecast">
